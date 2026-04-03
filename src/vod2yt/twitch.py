@@ -128,14 +128,7 @@ class TwitchClient:
             }
         ) as ydl:
             info = ydl.extract_info(metadata.url, download=True)
-            filename = ydl.prepare_filename(info)
-            candidate = Path(filename)
-            if candidate.exists():
-                return candidate
-            merged = candidate.with_suffix(".mp4")
-            if merged.exists():
-                return merged
-            raise FileNotFoundError(f"Downloaded file not found for VOD {metadata.video_id}")
+            return self._resolve_downloaded_file(info, ydl.prepare_filename(info), destination_dir)
 
     @staticmethod
     def _to_metadata(item: dict[str, Any]) -> VodMetadata:
@@ -155,3 +148,39 @@ class TwitchClient:
             view_count=item.get("view_count"),
             language=item.get("language"),
         )
+
+    @staticmethod
+    def _resolve_downloaded_file(info: dict[str, Any], prepared_filename: str, destination_dir: Path) -> Path:
+        candidates: list[Path] = []
+
+        requested = info.get("requested_downloads") or []
+        for item in requested:
+            filepath = item.get("filepath")
+            if filepath:
+                candidates.append(Path(filepath))
+
+        filepath = info.get("filepath")
+        if filepath:
+            candidates.append(Path(filepath))
+
+        prepared = Path(prepared_filename)
+        candidates.append(prepared)
+        candidates.append(prepared.with_suffix(".mp4"))
+        candidates.append(prepared.with_suffix(".mkv"))
+        candidates.append(prepared.with_suffix(".webm"))
+
+        seen: set[Path] = set()
+        for candidate in candidates:
+            if candidate in seen:
+                continue
+            seen.add(candidate)
+            if candidate.exists():
+                return candidate
+
+        stem = prepared.stem
+        matches = sorted(destination_dir.glob(f"{stem}.*"))
+        for match in matches:
+            if match.is_file():
+                return match
+
+        raise FileNotFoundError(f"Downloaded file not found for prepared output {prepared_filename}")

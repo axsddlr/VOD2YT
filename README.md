@@ -4,7 +4,7 @@
 
 ## Status
 
-This repository now contains an MVP skeleton with Twitch lookup, `yt-dlp` downloads, YouTube OAuth + resumable upload, SQLite job state, and CLI commands for manual transfer and polling.
+This repository now contains an MVP skeleton with Twitch lookup, `yt-dlp` downloads, YouTube OAuth + resumable upload, SQLite job state, and CLI commands for manual transfer, polling, and job inspection.
 
 ## Requirements
 
@@ -21,6 +21,8 @@ python -m venv .venv
 pip install -e .[dev]
 ```
 
+If `python` is not on `PATH`, install Python 3.11+ first and rerun the commands above.
+
 ## Configuration
 
 Copy `config.example.yaml` to `config.yaml` and fill in the values. Set the config path with `--config` or `VOD2YT_CONFIG`.
@@ -34,4 +36,5 @@ vod2yt twitch list --channel your_channel --limit 10
 vod2yt transfer --video-id 123456789
 vod2yt sync --channel your_channel --limit 5
 vod2yt daemon --channel your_channel
+vod2yt jobs --status FAILED --json
 ```

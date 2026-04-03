@@ -98,6 +98,10 @@ class TransferPipeline:
             results.append(self.transfer(vod.video_id, dry_run=dry_run))
         return results
 
+    def list_jobs(self, *, status: JobStatus | None = None) -> list[TransferJob]:
+        statuses = [status] if status else None
+        return self.state.list_jobs(statuses=statuses)
+
     def run_daemon(self, channel: str, *, once: bool = False, dry_run: bool = False) -> None:
         interval = max(1, self.config.twitch.poll_interval_minutes) * 60
         while True:

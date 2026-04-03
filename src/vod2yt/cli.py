@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 from vod2yt.config import AppConfig, load_config
@@ -47,13 +48,21 @@ def build_parser() -> argparse.ArgumentParser:
     daemon.add_argument("--once", action="store_true")
     daemon.add_argument("--dry-run", action="store_true")
 
+    jobs = subparsers.add_parser("jobs", help="Inspect persisted transfer jobs")
+    jobs.add_argument(
+        "--status",
+        choices=[status.value for status in JobStatus],
+        help="Filter jobs by status",
+    )
+    jobs.add_argument("--json", action="store_true", dest="json_output")
+
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    config = load_and_prepare_config(args.config)
+    config = load_and_prepare_config(args.config, command=args.command)
     pipeline = TransferPipeline(config)
 
     if args.command == "auth":
@@ -88,17 +97,37 @@ def main(argv: list[str] | None = None) -> int:
         pipeline.run_daemon(channel, once=args.once, dry_run=args.dry_run)
         return 0
 
+    if args.command == "jobs":
+        status = JobStatus(args.status) if args.status else None
+        return _print_data(pipeline.list_jobs(status=status), args.json_output)
+
     parser.error("Unknown command")
     return 2
 
 
-def load_and_prepare_config(path: str | None) -> AppConfig:
+def load_and_prepare_config(path: str | None, *, command: str) -> AppConfig:
     config = load_config(path)
+    _validate_paths(config, command=command)
     config.pipeline.download_dir.mkdir(parents=True, exist_ok=True)
     config.pipeline.state_db.parent.mkdir(parents=True, exist_ok=True)
     config.youtube.token_file.parent.mkdir(parents=True, exist_ok=True)
     configure_logging(config.pipeline.log_level)
     return config
+
+
+def _validate_paths(config: AppConfig, *, command: str) -> None:
+    _ensure_parent(config.youtube.token_file)
+    _ensure_parent(config.pipeline.state_db)
+    needs_youtube_credentials = command in {"auth", "transfer", "sync", "daemon"}
+    if needs_youtube_credentials and not config.youtube.credentials_file.exists():
+        raise FileNotFoundError(
+            f"YouTube OAuth client secrets file not found: {config.youtube.credentials_file}"
+        )
+
+
+def _ensure_parent(path: Path) -> None:
+    if not path.parent.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
 
 
 def _print_data(data: Any, as_json: bool) -> int:
