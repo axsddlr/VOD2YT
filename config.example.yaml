@@ -1,0 +1,31 @@
+twitch:
+  channel: "your_channel_name"
+  client_id: "your_twitch_client_id"
+  client_secret: "your_twitch_client_secret"
+  poll_interval_minutes: 60
+  min_duration_seconds: 1800
+
+youtube:
+  credentials_file: "client_secrets.json"
+  token_file: ".secrets/youtube_token.json"
+  privacy: "private"
+  category_id: "20"
+  title_template: "[VOD] {title} | {date}"
+  description_template: |
+    Originally streamed on Twitch: {url}
+    Streamed at: {created_at}
+
+    {description}
+  tags:
+    - "vod"
+    - "archive"
+  language: "en"
+  upload_thumbnail: false
+
+pipeline:
+  download_dir: "data/downloads"
+  state_db: "data/vod2yt.sqlite"
+  chunk_size_mb: 8
+  max_retries: 3
+  delete_after_upload: false
+  log_level: "INFO"
